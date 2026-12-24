@@ -4,9 +4,9 @@
 
 INVERT estimates the shadow price of capacity on each road link (the dual variable on its capacity constraint), in minutes, from the routes drivers actually chose. It implements the method in *Network learning via multi-agent inverse transportation problems* (Xu et al., 2018).
 
-![INVERT matches a synthetic trip to streets, raises link prices until the route makes sense, then repeats for 160 trips](media/invert-demo.gif)
+![Side by side: actual delays that start and clear between 8 and 11 AM, and the shadow prices INVERT estimates from sampled trips, first with 240 trips and then with 480](media/invert-demo.gif)
 
-*Synthetic data. Rings mark the 10 links that were given a hidden delay.*
+*Synthetic data. Left: the actual delays, which INVERT does not see. Right: the sampled trips and the shadow prices estimated from them. The same morning is shown with 240 trips, then with 480.*
 
 ## Update: December 23, 2026
 
@@ -18,6 +18,7 @@ What is different from the MATLAB script:
 - **GPS input.** Trips are matched to streets before the shadow prices are estimated.
 - **Connectors.** Observed routes now include the zero-length connectors to their origin and destination zones.
 - **Separate centroids.** Each zone has an origin centroid and a destination centroid, so routes cannot cut through a zone at no cost.
+- **Changing conditions.** Synthetic delays can start and clear over time, and a replay shows how the prices respond. GPS trips with timestamps are processed in order of departure.
 - **Faster solution.** Competing routes are added only as needed, and no CPLEX license is required. For each trip, the total price change equals the optimum of the original formulation.
 
 With connectors included, and with trips 30 and 32 reversed because their listed origins and destinations do not match their routes, the total price change on the Queens data is 14.5 minutes instead of 30.1.
@@ -26,13 +27,25 @@ With connectors included, and with trips 30 and 32 reversed because their listed
 
 Trips are processed one at a time, as in the MATLAB script. Each trip starts from the shadow prices left by the previous trip and changes them by the smallest total amount that makes the observed route a shortest route. The first trip starts from zero. Prices are not averaged across trips, so trip order can affect the result.
 
+This lets the estimates follow a changing network. Prices rise as drivers avoid a delayed link. After the delay clears, they fall when a driver uses the link again, but only until the observed route ties for shortest, so some prices return to zero and others keep a small remainder.
+
+In the example above, with eight delayed links:
+
+| | 240 trips | 480 trips |
+|---|---|---|
+| Total shadow price left after all delays clear | 1.44 min | 0.86 min |
+| Hidden delays detected (price above 0.05 min) | 7 of 8 | 8 of 8 |
+| Routes predicted before each trip was used | 83% | 86% |
+
+This example improves more than most. Over 30 random cases, doubling the trips lowered the price left over by about 23% on average, and in some cases it did not lower it. The trips also need variety: when they were limited to 30 origin-destination pairs, doubling them did not reduce the price left over.
+
 ## Using INVERT
 
 Download [invert.html](invert.html) and open it in a browser. It starts with a synthetic town already solved.
 
 1. **Roads.** Draw a box on the map to load streets from OpenStreetMap, or load a saved OSM file.
-2. **Trips.** Load GPS files, or create synthetic trips with known hidden delays. GPS files can be GPX, GeoJSON lines, or CSV with `trip_id`, `lat`, `lon` and an optional `timestamp`.
-3. **Shadow prices.** Estimate the prices, view them on the map, and download them as CSV or GeoJSON.
+2. **Trips.** Load GPS files, or create synthetic trips with known hidden delays that stay fixed or change over time. GPS files can be GPX, GeoJSON lines, or CSV with `trip_id`, `lat`, `lon` and an optional `timestamp`.
+3. **Shadow prices.** Estimate the prices, replay them trip by trip on the map, and download the results as CSV or GeoJSON, or the full price history as CSV.
 
 GPS files are processed in the browser and are not uploaded. Loading roads, map tiles and place searches needs an internet connection.
 
@@ -54,7 +67,7 @@ Press "Run the test case" in the page, or run this with Node.js:
 node test-invert.mjs
 ```
 
-The 11 checks cover map matching, connectors, recovery of 10 known hidden delays, prediction of 80 held-back trips, a control run with no delays, and the Queens trips with and without connectors. Expected totals come from solving the original formulation with the HiGHS solver.
+The 15 checks cover map matching, connectors, recovery of 10 known hidden delays, prediction of 80 held-back trips, a control run with no delays, delays that change over time, the effect of more trips, and the Queens trips with and without connectors. Expected totals come from solving the original formulation with the HiGHS solver.
 
 ## Files
 
