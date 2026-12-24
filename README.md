@@ -4,6 +4,8 @@
 
 INVERT estimates the shadow price of capacity on each road link (the dual variable on its capacity constraint), in minutes, from the routes drivers actually chose. It implements the method in *Network learning via multi-agent inverse transportation problems* (Xu et al., 2018).
 
+**[Open INVERT in your browser](https://builtnyu.github.io/Network-learning-via-multi-agent-inverse-transportation-problems/invert.html)**
+
 ![Side by side: actual delays that start and clear between 8 and 11 AM, and the shadow prices INVERT estimates from sampled trips, first with 240 trips and then with 480](media/invert-demo.gif)
 
 *Synthetic data. Left: the actual delays, which INVERT does not see. Right: the sampled trips and the shadow prices estimated from them. The same morning is shown with 240 trips, then with 480.*
@@ -41,7 +43,7 @@ This example improves more than most. Over 30 random cases, doubling the trips l
 
 ## Using INVERT
 
-Download [invert.html](invert.html) and open it in a browser. It starts with a synthetic town already solved.
+[Open INVERT](https://builtnyu.github.io/Network-learning-via-multi-agent-inverse-transportation-problems/invert.html), or download [invert.html](invert.html) and open it in a browser. It starts with a synthetic town already solved.
 
 1. **Roads.** Draw a box on the map to load streets from OpenStreetMap, or load a saved OSM file.
 2. **Trips.** Load GPS files, or create synthetic trips with known hidden delays that stay fixed or change over time. GPS files can be GPX, GeoJSON lines, or CSV with `trip_id`, `lat`, `lon` and an optional `timestamp`.
