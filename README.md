@@ -2,7 +2,7 @@
 
 **INVErse Routing from Trajectories**
 
-INVERT estimates the capacity dual price of each road link, in minutes, from the routes drivers actually chose. It implements the method in *Network learning via multi-agent inverse transportation problems* (Xu et al., 2018).
+INVERT estimates the shadow price of capacity on each road link (the dual variable on its capacity constraint), in minutes, from the routes drivers actually chose. It implements the method in *Network learning via multi-agent inverse transportation problems* (Xu et al., 2018).
 
 ![INVERT matches a synthetic trip to streets, raises link prices until the route makes sense, then repeats for 160 trips](media/invert-demo.gif)
 
@@ -10,17 +10,21 @@ INVERT estimates the capacity dual price of each road link, in minutes, from the
 
 ## Update: December 23, 2026
 
-Added `invert.html`, a revised version of the code that runs in a web browser on OpenStreetMap roads and GPS trips. The original MATLAB script, `InvSSPNewYork.m`, is unchanged.
+Added `invert.html`, a revised version of the code that runs in a web browser on OpenStreetMap roads and GPS trips. The original MATLAB script, `InvSSPNewYork.m`, is unchanged except for a chart label.
 
 What is different from the MATLAB script:
 
 - **Any area.** Roads come from OpenStreetMap instead of a network typed into the script.
-- **GPS input.** Trips are matched to streets before the dual prices are estimated.
+- **GPS input.** Trips are matched to streets before the shadow prices are estimated.
 - **Connectors.** Observed routes now include the zero-length connectors to their origin and destination zones.
 - **Separate centroids.** Each zone has an origin centroid and a destination centroid, so routes cannot cut through a zone at no cost.
 - **Faster solution.** Competing routes are added only as needed, and no CPLEX license is required. For each trip, the total price change equals the optimum of the original formulation.
 
 With connectors included, and with trips 30 and 32 reversed because their listed origins and destinations do not match their routes, the total price change on the Queens data is 14.5 minutes instead of 30.1.
+
+## How the estimates update
+
+Trips are processed one at a time, as in the MATLAB script. Each trip starts from the shadow prices left by the previous trip and changes them by the smallest total amount that makes the observed route a shortest route. The first trip starts from zero. Prices are not averaged across trips, so trip order can affect the result.
 
 ## Using INVERT
 
@@ -28,7 +32,7 @@ Download [invert.html](invert.html) and open it in a browser. It starts with a s
 
 1. **Roads.** Draw a box on the map to load streets from OpenStreetMap, or load a saved OSM file.
 2. **Trips.** Load GPS files, or create synthetic trips with known hidden delays. GPS files can be GPX, GeoJSON lines, or CSV with `trip_id`, `lat`, `lon` and an optional `timestamp`.
-3. **Dual prices.** Estimate the prices, view them on the map, and download them as CSV or GeoJSON.
+3. **Shadow prices.** Estimate the prices, view them on the map, and download them as CSV or GeoJSON.
 
 GPS files are processed in the browser and are not uploaded. Loading roads, map tiles and place searches needs an internet connection.
 
@@ -62,7 +66,7 @@ The 11 checks cover map matching, connectors, recovery of 10 known hidden delays
 
 ## About the method
 
-Despite the ubiquity of transportation data, methods to infer the state parameters of a network either ignore sensitivity of route decisions, require route enumeration for parameterizing descriptive models of route selection, or require complex bilevel models of route assignment behavior. These limitations prevent modelers from fully exploiting ubiquitous data in monitoring transportation networks. Inverse optimization methods that capture network route choice behavior can address this gap, but they are designed to take observations of the same model to learn the parameters of that model, which is statistically inefficient (e.g. requires estimating population route and link flows). New inverse optimization models and supporting algorithms are proposed to learn the parameters of heterogeneous travelers’ route behavior to infer shared network state parameters (e.g. link capacity dual prices). The inferred values are consistent with observations of each agent’s optimization behavior. We prove that the method can obtain unique dual prices for a network shared by these agents in polynomial time. Four experiments are conducted. The first one, conducted on a 4-node network, verifies the methodology to obtain heterogeneous link cost parameters even when multinomial or mixed logit models would not be meaningfully estimated. The second is a parameter recovery test on the Nguyen-Dupuis network that shows that unique latent link capacity dual prices can be inferred using the proposed method. The third test on the same network demonstrates how a monitoring system in an online learning environment can be designed using this method. The last test demonstrates this learning on real data obtained from a freeway network in Queens, New York, using only real-time Google Maps queries.
+Despite the ubiquity of transportation data, methods to infer the state parameters of a network either ignore sensitivity of route decisions, require route enumeration for parameterizing descriptive models of route selection, or require complex bilevel models of route assignment behavior. These limitations prevent modelers from fully exploiting ubiquitous data in monitoring transportation networks. Inverse optimization methods that capture network route choice behavior can address this gap, but they are designed to take observations of the same model to learn the parameters of that model, which is statistically inefficient (e.g. requires estimating population route and link flows). New inverse optimization models and supporting algorithms are proposed to learn the parameters of heterogeneous travelers’ route behavior to infer shared network state parameters (e.g. link capacity dual variables). The inferred values are consistent with observations of each agent’s optimization behavior. We prove that the method can obtain unique dual variables for a network shared by these agents in polynomial time. Four experiments are conducted. The first one, conducted on a 4-node network, verifies the methodology to obtain heterogeneous link cost parameters even when multinomial or mixed logit models would not be meaningfully estimated. The second is a parameter recovery test on the Nguyen-Dupuis network that shows that unique latent link capacity dual variables can be inferred using the proposed method. The third test on the same network demonstrates how a monitoring system in an online learning environment can be designed using this method. The last test demonstrates this learning on real data obtained from a freeway network in Queens, New York, using only real-time Google Maps queries.
 
 ## Reference
 
