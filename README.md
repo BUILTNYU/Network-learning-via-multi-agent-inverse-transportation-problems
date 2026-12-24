@@ -1,4 +1,67 @@
-# Network learning via multi-agent inverse transportation problems
+# INVERT
+
+**INVErse Routing from Trajectories**
+
+INVERT estimates the capacity dual price of each road link, in minutes, from the routes drivers actually chose. It implements the method in *Network learning via multi-agent inverse transportation problems* (Xu et al., 2018).
+
+![INVERT matches a synthetic trip to streets, raises link prices until the route makes sense, then repeats for 160 trips](media/invert-demo.gif)
+
+*Synthetic data. Rings mark the 10 links that were given a hidden delay.*
+
+## Update: December 23, 2026
+
+Added `invert.html`, a revised version of the code that runs in a web browser on OpenStreetMap roads and GPS trips. The original MATLAB script, `InvSSPNewYork.m`, is unchanged.
+
+What is different from the MATLAB script:
+
+- **Any area.** Roads come from OpenStreetMap instead of a network typed into the script.
+- **GPS input.** Trips are matched to streets before the dual prices are estimated.
+- **Connectors.** Observed routes now include the zero-length connectors to their origin and destination zones.
+- **Separate centroids.** Each zone has an origin centroid and a destination centroid, so routes cannot cut through a zone at no cost.
+- **Faster solution.** Competing routes are added only as needed, and no CPLEX license is required. For each trip, the total price change equals the optimum of the original formulation.
+
+With connectors included, and with trips 30 and 32 reversed because their listed origins and destinations do not match their routes, the total price change on the Queens data is 14.5 minutes instead of 30.1.
+
+## Using INVERT
+
+Download [invert.html](invert.html) and open it in a browser. It starts with a synthetic town already solved.
+
+1. **Roads.** Draw a box on the map to load streets from OpenStreetMap, or load a saved OSM file.
+2. **Trips.** Load GPS files, or create synthetic trips with known hidden delays. GPS files can be GPX, GeoJSON lines, or CSV with `trip_id`, `lat`, `lon` and an optional `timestamp`.
+3. **Dual prices.** Estimate the prices, view them on the map, and download them as CSV or GeoJSON.
+
+GPS files are processed in the browser and are not uploaded. Loading roads, map tiles and place searches needs an internet connection.
+
+## Reading the results
+
+- A price is the extra time, beyond free flow, that would explain the routes drivers chose. Zero means the trips give no evidence of a price, not that the road is uncongested.
+- Prices tend to understate the real delay, because each trip changes them as little as possible.
+- Links that the trips cannot tell apart share a price.
+- Results depend on free-flow speeds. Many OpenStreetMap roads have no posted speed, so check the defaults.
+- Tolls, habit, turn restrictions and signals can also appear as prices. Turn restrictions, signal delays and recorded GPS travel times are not modeled.
+
+INVERT has been tested on synthetic trips, not yet on real GPS data.
+
+## Test case
+
+Press "Run the test case" in the page, or run this with Node.js:
+
+```
+node test-invert.mjs
+```
+
+The 11 checks cover map matching, connectors, recovery of 10 known hidden delays, prediction of 80 held-back trips, a control run with no delays, and the Queens trips with and without connectors. Expected totals come from solving the original formulation with the HiGHS solver.
+
+## Files
+
+- `invert.html`: the web tool, in one file
+- `test-invert.mjs`: runs the test case in Node.js
+- `InvSSPNewYork.m`: the original MATLAB script for the Queens freeway example (uses CPLEX)
+- `Test Set 1` to `Test Set 4`: data included with the original code
+- `media`: images for this page
+
+## About the method
+
 Despite the ubiquity of transportation data, methods to infer the state parameters of a network either ignore sensitivity of route decisions, require route enumeration for parameterizing descriptive models of route selection, or require complex bilevel models of route assignment behavior. These limitations prevent modelers from fully exploiting ubiquitous data in monitoring transportation networks. Inverse optimization methods that capture network route choice behavior can address this gap, but they are designed to take observations of the same model to learn the parameters of that model, which is statistically inefficient (e.g. requires estimating population route and link flows). New inverse optimization models and supporting algorithms are proposed to learn the parameters of heterogeneous travelers’ route behavior to infer shared network state parameters (e.g. link capacity dual prices). The inferred values are consistent with observations of each agent’s optimization behavior. We prove that the method can obtain unique dual prices for a network shared by these agents in polynomial time. Four experiments are conducted. The first one, conducted on a 4-node network, verifies the methodology to obtain heterogeneous link cost parameters even when multinomial or mixed logit models would not be meaningfully estimated. The second is a parameter recovery test on the Nguyen-Dupuis network that shows that unique latent link capacity dual prices can be inferred using the proposed method. The third test on the same network demonstrates how a monitoring system in an online learning environment can be designed using this method. The last test demonstrates this learning on real data obtained from a freeway network in Queens, New York, using only real-time Google Maps queries.
 
 ## Reference
@@ -10,3 +73,5 @@ If you use this resource, please cite:
 ## License
 
 Released under the NYU Non-Commercial Research License. See [LICENSE.md](LICENSE.md). For commercial licensing, contact the NYU Office of Industrial Liaison.
+
+`invert.html` includes [Leaflet](https://leafletjs.com) 1.9.4, under its own BSD 2-Clause license, which is reproduced in the file. Road data is © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
