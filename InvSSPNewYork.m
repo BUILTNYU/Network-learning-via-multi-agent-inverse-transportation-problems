@@ -215,7 +215,7 @@ end
 plinks=find(sum(W)~=0);
 plot(linspace(0,3*60,obsNum+1),W(:,plinks))
 xlabel('Time [minutes]');
-ylabel('Link apacity dual prices [minutes]')
+ylabel('Link capacity shadow prices [minutes]')
 set(gca,'FontSize', 13);
 legend('show')
 
